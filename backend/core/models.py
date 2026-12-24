@@ -28,3 +28,31 @@ class User(AbstractBaseUser, PermissionsMixin):
     objects = UserManager()
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = ["name"]
+
+class Match(models.Model):
+    id = models.SlugField(primary_key=True)
+    team_a = models.CharField(max_length=50)
+    team_b = models.CharField(max_length=50)
+    current_cycle = models.PositiveIntegerField(default=1)
+
+
+class Ball(models.Model):
+    match = models.ForeignKey(Match, on_delete=models.CASCADE, related_name="balls")
+    seq = models.PositiveIntegerField()
+    cycle = models.PositiveIntegerField(default=1)
+    innings = models.PositiveSmallIntegerField()
+    over = models.PositiveSmallIntegerField()  # starts at 1
+    ball = models.PositiveSmallIntegerField()
+    batter = models.CharField(max_length=50)
+    bowler = models.CharField(max_length=50)
+    runs = models.PositiveSmallIntegerField(default=0)  # off the bat
+    extras = models.PositiveSmallIntegerField(default=0)
+    extra_type = models.CharField(max_length=10, blank=True)
+    is_wicket = models.BooleanField(default=False)
+    commentary = models.CharField(max_length=200, blank=True)
+
+    class Meta:
+        ordering = ["seq"]
+        constraints = [
+            models.UniqueConstraint(fields=["match", "seq"], name="unique_match_seq")
+        ]

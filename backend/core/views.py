@@ -8,6 +8,10 @@ from rest_framework_simplejwt.tokens import AccessToken
 from .permissions import IsAdminRole
 from .serializers import SignupSerializer
 
+from django.shortcuts import get_object_or_404
+from .cricket import ball_json
+from .models import Match
+
 
 def health(request):
     return JsonResponse({"status": "ok"})
@@ -42,3 +46,22 @@ def login(request):
 @permission_classes([IsAdminRole])
 def simulate(request, match_id):
     return Response({"detail": "Simulator not built yet."}, status=501)
+
+
+@api_view(["GET"])
+@authentication_classes([])
+@permission_classes([AllowAny])
+def matches(request):
+    return Response({"matches": list(Match.objects.values("id", "team_a", "team_b"))})
+
+
+@api_view(["GET"])
+@authentication_classes([])
+@permission_classes([AllowAny])
+def balls(request, match_id):
+    match = get_object_or_404(Match, id=match_id)
+    since = request.query_params.get("since", "0")
+    if not since.isdecimal():
+        return Response({"detail": "since must be a whole number."}, status=400)
+    new_balls = match.balls.filter(seq__gt=int(since))
+    return Response({"balls": [ball_json(b) for b in new_balls]})
