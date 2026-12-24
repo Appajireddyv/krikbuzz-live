@@ -23,5 +23,5 @@ export default function App() {
 
   if (!session) return <AuthPage onLogin={login} />;
 
-  return <LivePage name={session.user.name} onLogout={logout} />;
+  return <LivePage session={session} onLogout={logout} />;
 }

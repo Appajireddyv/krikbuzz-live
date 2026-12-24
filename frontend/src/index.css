@@ -14,3 +14,5 @@ button.link { background: none; color: #0b7a3b; margin-top: 8px; }
 .score strong { font-size: 24px; }
 .card ul { list-style: none; margin: 0; padding: 0; }
 .card li { padding: 8px 0; border-bottom: 1px solid #e3e8e5; }
+
+.buckets { display: flex; gap: 8px; }

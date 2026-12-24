@@ -40,3 +40,43 @@ def place_prediction(user, match_id, innings, over, bucket):
         user=user, match=match, cycle=cycle,
         innings=innings, over=over, bucket=bucket,
     )
+
+def points_for(bucket, runs):
+    order = Prediction.Bucket.values  # ["0-5", "6-10", "11+"]
+    actual = 0 if runs <= 5 else 1 if runs <= 10 else 2
+    distance = abs(order.index(bucket) - actual)
+    return {0: 10, 1: 3}.get(distance, 0)
+
+
+def finished_overs(match):
+    """Runs scored in every completed over, keyed by (cycle, innings, over)."""
+    latest = match.balls.last()
+    if latest is None:
+        return {}
+
+    overs = {}
+    for b in match.balls.all().iterator():
+        data = overs.setdefault((b.cycle, b.innings, b.over), {"runs": 0, "legal": 0, "seq": 0})
+        data["runs"] += b.runs + b.extras
+        data["legal"] += is_legal(b)
+        data["seq"] = b.seq
+
+    current = list(match.balls.filter(cycle=latest.cycle, innings=latest.innings))
+    innings_done = innings_is_over(match, latest.innings, current)
+
+    return {
+        key: data["runs"]
+        for key, data in overs.items()
+        if data["seq"] < latest.seq or data["legal"] >= 6 or innings_done
+    }
+
+
+def leaderboard(match):
+    results = finished_overs(match)
+    table = {}
+    for p in Prediction.objects.filter(match=match).select_related("user"):
+        row = table.setdefault(p.user_id, {"user_id": p.user_id, "name": p.user.name, "points": 0})
+        key = (p.cycle, p.innings, p.over)
+        if key in results:
+            row["points"] += points_for(p.bucket, results[key])
+    return sorted(table.values(), key=lambda row: (-row["points"], row["name"]))

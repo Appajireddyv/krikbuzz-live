@@ -1,6 +1,6 @@
 from django.db import IntegrityError
 from .models import Prediction
-from .predictions import PredictionLocked, next_over, place_prediction
+from .predictions import PredictionLocked, leaderboard, next_over, place_prediction
 
 from django.contrib.auth import authenticate
 from django.http import JsonResponse
@@ -15,6 +15,7 @@ from .models import Match
 from .permissions import IsAdminRole
 from .serializers import SignupSerializer
 from .simulator import next_ball
+from django.core.cache import cache
 
 
 def health(request):
@@ -100,3 +101,12 @@ def predictions(request, match_id):
         return Response({"detail": "You already predicted this over."}, status=409)
 
     return Response({"innings": innings, "over": over, "bucket": bucket}, status=201)
+
+@api_view(["GET"])
+@authentication_classes([])
+@permission_classes([AllowAny])
+def match_leaderboard(request, match_id):
+    match = get_object_or_404(Match, id=match_id)
+    # Cache for 2 seconds so many fans don't recalculate it at once
+    rows = cache.get_or_set(f"leaderboard:{match.id}", lambda: leaderboard(match), 2)
+    return Response({"leaderboard": rows})
