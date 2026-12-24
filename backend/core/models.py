@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager, PermissionsMixin
 from django.db import models
 
@@ -55,4 +56,27 @@ class Ball(models.Model):
         ordering = ["seq"]
         constraints = [
             models.UniqueConstraint(fields=["match", "seq"], name="unique_match_seq")
+        ]
+
+
+class Prediction(models.Model):
+    class Bucket(models.TextChoices):
+        LOW = "0-5"
+        MID = "6-10"
+        HIGH = "11+"
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    match = models.ForeignKey(Match, on_delete=models.CASCADE)
+    cycle = models.PositiveIntegerField()
+    innings = models.PositiveSmallIntegerField()
+    over = models.PositiveSmallIntegerField()
+    bucket = models.CharField(max_length=4, choices=Bucket.choices)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "match", "cycle", "innings", "over"],
+                name="one_prediction_per_over",
+            )
         ]

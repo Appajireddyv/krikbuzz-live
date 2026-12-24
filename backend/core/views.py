@@ -1,3 +1,7 @@
+from django.db import IntegrityError
+from .models import Prediction
+from .predictions import PredictionLocked, next_over, place_prediction
+
 from django.contrib.auth import authenticate
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
@@ -70,3 +74,29 @@ def balls(request, match_id):
         return Response({"detail": "since must be a whole number."}, status=400)
     new_balls = match.balls.filter(seq__gt=int(since))
     return Response({"balls": [ball_json(b) for b in new_balls]})
+
+
+
+@api_view(["GET", "POST"])
+def predictions(request, match_id):
+    match = get_object_or_404(Match, id=match_id)
+
+    if request.method == "GET":
+        _, innings, over = next_over(match)
+        return Response({"innings": innings, "over": over})
+
+    innings = request.data.get("innings")
+    over = request.data.get("over")
+    bucket = request.data.get("bucket")
+
+    if type(innings) is not int or type(over) is not int or bucket not in Prediction.Bucket.values:
+        return Response({"detail": "Send innings, over and a bucket of 0-5, 6-10 or 11+."}, status=400)
+
+    try:
+        place_prediction(request.user, match.id, innings, over, bucket)
+    except PredictionLocked as error:
+        return Response({"detail": str(error)}, status=409)
+    except IntegrityError:
+        return Response({"detail": "You already predicted this over."}, status=409)
+
+    return Response({"innings": innings, "over": over, "bucket": bucket}, status=201)
