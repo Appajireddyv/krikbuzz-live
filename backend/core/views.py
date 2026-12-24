@@ -10,6 +10,7 @@ from .cricket import ball_json, scorecard
 from .models import Match
 from .permissions import IsAdminRole
 from .serializers import SignupSerializer
+from .simulator import next_ball
 
 
 def health(request):
@@ -44,7 +45,8 @@ def login(request):
 @api_view(["POST"])
 @permission_classes([IsAdminRole])
 def simulate(request, match_id):
-    return Response({"detail": "Simulator not built yet."}, status=501)
+    get_object_or_404(Match, id=match_id)
+    return Response(ball_json(next_ball(match_id)), status=201)
 
 
 @api_view(["GET"])
