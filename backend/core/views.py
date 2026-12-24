@@ -1,16 +1,15 @@
 from django.contrib.auth import authenticate
 from django.http import JsonResponse
+from django.shortcuts import get_object_or_404
 from rest_framework.decorators import api_view, authentication_classes, permission_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import AccessToken
 
+from .cricket import ball_json, scorecard
+from .models import Match
 from .permissions import IsAdminRole
 from .serializers import SignupSerializer
-
-from django.shortcuts import get_object_or_404
-from .cricket import ball_json
-from .models import Match
 
 
 def health(request):
@@ -52,7 +51,11 @@ def simulate(request, match_id):
 @authentication_classes([])
 @permission_classes([AllowAny])
 def matches(request):
-    return Response({"matches": list(Match.objects.values("id", "team_a", "team_b"))})
+    data = [
+        {"id": m.id, "team_a": m.team_a, "team_b": m.team_b, "score": scorecard(m)}
+        for m in Match.objects.all()
+    ]
+    return Response({"matches": data})
 
 
 @api_view(["GET"])
