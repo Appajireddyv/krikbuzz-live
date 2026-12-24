@@ -1,5 +1,6 @@
 import { useState } from "react";
 import AuthPage from "./AuthPage";
+import LivePage from "./LivePage";
 
 export default function App() {
   const [session, setSession] = useState(() => {
@@ -22,11 +23,5 @@ export default function App() {
 
   if (!session) return <AuthPage onLogin={login} />;
 
-  return (
-    <main>
-      <h1>Krikbuzz Live</h1>
-      <p>Welcome, {session.user.name}</p>
-      <button onClick={logout}>Log out</button>
-    </main>
-  );
+  return <LivePage name={session.user.name} onLogout={logout} />;
 }
