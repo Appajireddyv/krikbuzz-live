@@ -5,6 +5,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import AccessToken
 
+from .permissions import IsAdminRole
 from .serializers import SignupSerializer
 
 
@@ -13,7 +14,7 @@ def health(request):
 
 
 def token_response(user, status=200):
-    data = {"id": user.id, "email": user.email, "name": user.name}
+    data = {"id": user.id, "email": user.email, "name": user.name, "role": user.role}
     return Response({"token": str(AccessToken.for_user(user)), "user": data}, status=status)
 
 
@@ -35,3 +36,9 @@ def login(request):
     if user is None:
         return Response({"detail": "Invalid email or password."}, status=401)
     return token_response(user)
+
+
+@api_view(["POST"])
+@permission_classes([IsAdminRole])
+def simulate(request, match_id):
+    return Response({"detail": "Simulator not built yet."}, status=501)

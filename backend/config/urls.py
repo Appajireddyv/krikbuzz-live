@@ -5,4 +5,5 @@ urlpatterns = [
     path("api/health", views.health),
     path("api/auth/signup", views.signup),
     path("api/auth/login", views.login),
+    path("api/matches/<slug:match_id>/simulate", views.simulate),
 ]

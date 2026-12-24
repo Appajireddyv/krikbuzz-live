@@ -10,13 +10,18 @@ class UserManager(BaseUserManager):
         return user
 
     def create_superuser(self, email, password=None, **extra):
-        extra.update(is_staff=True, is_superuser=True)
+        extra.update(is_staff=True, is_superuser=True, role="admin")
         return self.create_user(email, password, **extra)
 
 
 class User(AbstractBaseUser, PermissionsMixin):
+    class Role(models.TextChoices):
+        FAN = "fan"
+        ADMIN = "admin"
+
     email = models.EmailField(unique=True)
     name = models.CharField(max_length=80)
+    role = models.CharField(max_length=5, choices=Role.choices, default=Role.FAN)
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)
 
