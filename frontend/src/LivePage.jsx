@@ -3,6 +3,7 @@ import { api } from "./api";
 import useLiveBalls from "./useLiveBalls";
 import PredictPanel from "./PredictPanel";
 import Leaderboard from "./Leaderboard";
+import ChatPanel from "./ChatPanel";
 
 function ballText(ball) {
   if (ball.is_wicket) return "WICKET";
@@ -13,7 +14,7 @@ function ballText(ball) {
 }
 
 export default function LivePage({ session, onLogout }) {
-  const { balls, status } = useLiveBalls("demo");
+  const { balls, chats, status } = useLiveBalls("demo");
   const [match, setMatch] = useState(null);
   const [error, setError] = useState("");
   const latestSeq = balls[0]?.seq;
@@ -49,8 +50,10 @@ export default function LivePage({ session, onLogout }) {
         </section>
       )}
 
- <PredictPanel token={session.token} latestSeq={latestSeq} />
+      <PredictPanel token={session.token} latestSeq={latestSeq} />
       <Leaderboard userId={session.user.id} latestSeq={latestSeq} />
+      <ChatPanel token={session.token} chats={chats} status={status} />
+
       <section className="card">
         <h2>Ball by ball</h2>
         {balls.length === 0 && <p>Waiting for the next ball…</p>}

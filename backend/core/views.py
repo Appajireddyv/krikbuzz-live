@@ -17,6 +17,9 @@ from .serializers import SignupSerializer
 from .simulator import next_ball
 from django.core.cache import cache
 
+from .chat import allow_message, chat_json
+from .models import ChatMessage
+
 
 def health(request):
     return JsonResponse({"status": "ok"})
@@ -110,3 +113,21 @@ def match_leaderboard(request, match_id):
     # Cache for 2 seconds so many fans don't recalculate it at once
     rows = cache.get_or_set(f"leaderboard:{match.id}", lambda: leaderboard(match), 2)
     return Response({"leaderboard": rows})
+
+@api_view(["GET", "POST"])
+def chat(request, match_id):
+    match = get_object_or_404(Match, id=match_id)
+
+    if request.method == "GET":
+        recent = ChatMessage.objects.filter(match=match).select_related("user").order_by("-id")[:30]
+        return Response({"messages": [chat_json(m) for m in reversed(recent)]})
+
+    text = request.data.get("text")
+    if not isinstance(text, str) or not 0 < len(text.strip()) <= 200:
+        return Response({"detail": "Send 1 to 200 characters."}, status=400)
+
+    if not allow_message(request.user):
+        return Response({"detail": "Too fast. Wait a few seconds."}, status=429)
+
+    message = ChatMessage.objects.create(user=request.user, match=match, text=text.strip())
+    return Response(chat_json(message), status=201)

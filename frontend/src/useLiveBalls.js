@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 export default function useLiveBalls(matchId) {
   const [balls, setBalls] = useState([]);
+  const [chats, setChats] = useState([]);
   const [status, setStatus] = useState("connecting");
 
   useEffect(() => {
@@ -17,10 +18,14 @@ export default function useLiveBalls(matchId) {
 
       socket.onopen = () => setStatus("live");
       socket.onmessage = (event) => {
-        const ball = JSON.parse(event.data);
-        if (ball.type !== "ball" || ball.seq <= lastSeq) return;
-        lastSeq = ball.seq;
-        setBalls((old) => [ball, ...old].slice(0, 30));
+        const data = JSON.parse(event.data);
+        if (data.type === "chat") {
+          setChats((old) => [...old, data].slice(-50));
+          return;
+        }
+        if (data.type !== "ball" || data.seq <= lastSeq) return;
+        lastSeq = data.seq;
+        setBalls((old) => [data, ...old].slice(0, 30));
       };
       socket.onclose = () => {
         if (stopped) return;
@@ -41,5 +46,5 @@ export default function useLiveBalls(matchId) {
     };
   }, [matchId]);
 
-  return { balls, status };
+  return { balls, chats, status };
 }
