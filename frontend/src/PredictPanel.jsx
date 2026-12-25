@@ -6,28 +6,25 @@ const BUCKETS = ["0-5", "6-10", "11+"];
 
 export default function PredictPanel({ token, latestSeq }) {
   const [open, setOpen] = useState(null);
-  const [message, setMessage] = useState("");
+  const [notice, setNotice] = useState(null);
   const [sending, setSending] = useState(false);
+  const overKey = open ? `${open.innings}:${open.over}` : null;
+  const message = notice?.overKey === overKey ? notice.text : "";
 
   // Ask the server which over is open after every new ball
   useEffect(() => {
     api(URL, null, token)
       .then(setOpen)
-      .catch((err) => setMessage(err.message));
-  }, [token, latestSeq]);
-
-  // Clear the old message when a new over opens
-  useEffect(() => {
-    setMessage("");
-  }, [open?.innings, open?.over]);
+      .catch((err) => setNotice({ overKey, text: err.message }));
+  }, [token, latestSeq, overKey]);
 
   async function predict(bucket) {
     setSending(true);
     try {
       await api(URL, { innings: open.innings, over: open.over, bucket }, token);
-      setMessage(`Saved: ${bucket} runs`);
+      setNotice({ overKey, text: `Saved: ${bucket} runs` });
     } catch (err) {
-      setMessage(err.message);
+      setNotice({ overKey, text: err.message });
     } finally {
       setSending(false);
     }

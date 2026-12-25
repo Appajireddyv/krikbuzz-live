@@ -51,6 +51,7 @@ class Ball(models.Model):
     extra_type = models.CharField(max_length=10, blank=True)
     is_wicket = models.BooleanField(default=False)
     commentary = models.CharField(max_length=200, blank=True)
+    ai_at = models.DateTimeField(null=True, blank=True, db_index=True)
 
     class Meta:
         ordering = ["seq"]

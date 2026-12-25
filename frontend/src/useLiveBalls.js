@@ -23,6 +23,13 @@ export default function useLiveBalls(matchId) {
           setChats((old) => [...old, data].slice(-50));
           return;
         }
+
+                if (data.type === "commentary") {
+          setBalls((old) =>
+            old.map((b) => (b.seq === data.seq ? { ...b, commentary: data.text } : b))
+          );
+          return;
+        }
         if (data.type !== "ball" || data.seq <= lastSeq) return;
         lastSeq = data.seq;
         setBalls((old) => [data, ...old].slice(0, 30));

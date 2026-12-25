@@ -3,7 +3,7 @@ import { api } from "./api";
 import useLiveBalls from "./useLiveBalls";
 import PredictPanel from "./PredictPanel";
 import Leaderboard from "./Leaderboard";
-import ChatPanel from "./ChatPanel";
+import ChatPanel from "./chatPanel";
 
 function ballText(ball) {
   if (ball.is_wicket) return "WICKET";
@@ -22,10 +22,21 @@ export default function LivePage({ session, onLogout }) {
   useEffect(() => {
     api("/api/matches")
       .then((data) => {
-        setMatch(data.matches.find((m) => m.id === "demo"));
+        const currentMatch = Array.isArray(data.matches)
+          ? data.matches.find((item) => item.id === "demo")
+          : null;
+        if (!currentMatch) {
+          setMatch(null);
+          setError("Match not found.");
+          return;
+        }
+        setMatch(currentMatch);
         setError("");
       })
-      .catch(() => setError("Could not load the score."));
+      .catch(() => {
+        setMatch(null);
+        setError("Could not load the score.");
+      });
   }, [latestSeq]);
 
   return (

@@ -1,5 +1,6 @@
 import random
 from django.db import transaction
+from .commentary import template_line
 from .cricket import is_legal
 from .models import Ball, Match
 
@@ -62,7 +63,7 @@ def next_ball(match_id):
     over = legal // 6 + 1
     runs, extras, extra_type, is_wicket = random.choices(OUTCOMES, WEIGHTS)[0]
 
-    return Ball.objects.create(
+    ball = Ball(
         match=match,
         seq=last.seq + 1 if last else 1,
         cycle=match.current_cycle,
@@ -76,3 +77,6 @@ def next_ball(match_id):
         extra_type=extra_type,
         is_wicket=is_wicket,
     )
+    ball.commentary = template_line(ball)
+    ball.save()
+    return ball

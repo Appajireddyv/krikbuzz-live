@@ -5,6 +5,7 @@ from urllib.parse import parse_qs
 
 from channels.db import database_sync_to_async
 from channels.generic.websocket import AsyncWebsocketConsumer
+from django.utils import timezone
 
 from .chat import chat_json
 from .cricket import ball_json
@@ -39,6 +40,12 @@ def chats_after(match_id, last_id):
     return [chat_json(m) for m in messages.select_related("user").order_by("id")]
 
 
+@database_sync_to_async
+def commentary_after(match_id, moment):
+    balls = Ball.objects.filter(match_id=match_id, ai_at__gt=moment).order_by("ai_at")
+    return [(b.ai_at, {"type": "commentary", "seq": b.seq, "text": b.commentary}) for b in balls]
+
+
 class Hub:
     """One database poller per match, shared by all fans on this server."""
 
@@ -63,6 +70,7 @@ class Hub:
             queue.put_nowait(item)
 
     async def poll(self, match_id, seq, chat_id):
+        ai_time = timezone.now()
         while True:
             try:
                 for ball in await balls_after(match_id, seq):
@@ -71,6 +79,9 @@ class Hub:
                 for message in await chats_after(match_id, chat_id):
                     self.publish(match_id, message)
                     chat_id = message["id"]
+                for moment, line in await commentary_after(match_id, ai_time):
+                    self.publish(match_id, line)
+                    ai_time = moment
             except Exception:
                 logging.exception("Polling failed")
             await asyncio.sleep(0.2)
@@ -113,8 +124,8 @@ class MatchConsumer(AsyncWebsocketConsumer):
         last = await self.send_after(since)  # missed balls first
         while True:
             item = await self.queue.get()
-            if item["type"] == "chat":
-                await self.send_json(item)
+            if item["type"] != "ball":
+                await self.send_json(item)  # chat and commentary
             elif item["seq"] > last + 1:
                 last = await self.send_after(last)  # fill a gap
             elif item["seq"] > last:
