@@ -19,6 +19,7 @@ from django.core.cache import cache
 
 from .chat import allow_message, chat_json
 from .models import ChatMessage
+from .ai import is_abusive
 
 
 def health(request):
@@ -128,6 +129,9 @@ def chat(request, match_id):
 
     if not allow_message(request.user):
         return Response({"detail": "Too fast. Wait a few seconds."}, status=429)
+
+    if is_abusive(text):
+        return Response({"detail": "Message blocked: please keep the chat respectful."}, status=422)
 
     message = ChatMessage.objects.create(user=request.user, match=match, text=text.strip())
     return Response(chat_json(message), status=201)
