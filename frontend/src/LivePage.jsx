@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { api } from "./api";
 import useLiveBalls from "./useLiveBalls";
+import AskPanel from "./AskPanel";
 import PredictPanel from "./PredictPanel";
 import Leaderboard from "./Leaderboard";
 import ChatPanel from "./chatPanel";
-import AskPanel from "./AskPanel";
 
 function ballText(ball) {
   if (ball.is_wicket) return "WICKET";
@@ -18,27 +18,17 @@ export default function LivePage({ session, onLogout }) {
   const { balls, chats, status } = useLiveBalls("demo");
   const [match, setMatch] = useState(null);
   const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
   const latestSeq = balls[0]?.seq;
 
   useEffect(() => {
     api("/api/matches")
       .then((data) => {
-        const currentMatch = Array.isArray(data.matches)
-          ? data.matches.find((item) => item.id === "demo")
-          : null;
-        if (!currentMatch) {
-          setMatch(null);
-          setError("Match not found.");
-          return;
-        }
-        setMatch(currentMatch);
+        setMatch(data.matches.find((m) => m.id === "demo"));
         setError("");
       })
-      .catch(() => {
-        setMatch(null);
-        setError("Could not load the score.");
-      });
-  }, [latestSeq]);
+      .catch(() => setError("Could not load the score."));
+  }, [latestSeq, attempt]);
 
   return (
     <main>
@@ -47,7 +37,15 @@ export default function LivePage({ session, onLogout }) {
         <p>Hi {session.user.name} · <span role="status">{status}</span></p>
       </header>
 
-      {error && <p role="alert" className="error">{error}</p>}
+      {status === "reconnecting" && (
+        <p role="alert" className="banner">Connection lost. Missed balls will load when you're back.</p>
+      )}
+      {error && (
+        <div>
+          <p role="alert" className="error">{error}</p>
+          <button onClick={() => setAttempt(attempt + 1)}>Try again</button>
+        </div>
+      )}
       {!match && !error && <p>Loading score…</p>}
 
       {match && (
@@ -62,7 +60,7 @@ export default function LivePage({ session, onLogout }) {
         </section>
       )}
 
-            <AskPanel token={session.token} />
+      <AskPanel token={session.token} />
       <PredictPanel token={session.token} latestSeq={latestSeq} />
       <Leaderboard userId={session.user.id} latestSeq={latestSeq} />
       <ChatPanel token={session.token} chats={chats} status={status} />

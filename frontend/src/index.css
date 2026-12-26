@@ -16,3 +16,23 @@ button.link { background: none; color: #0b7a3b; margin-top: 8px; }
 .card li { padding: 8px 0; border-bottom: 1px solid #e3e8e5; }
 
 .buckets { display: flex; gap: 8px; }
+
+
+/* Show clearly which control has keyboard focus */
+button:focus-visible, input:focus-visible {
+  outline: 3px solid #f59e0b;
+  outline-offset: 2px;
+}
+
+/* Long names and messages should never widen the page */
+.card { overflow-wrap: anywhere; }
+
+/* Warning shown while the connection is lost */
+.banner { background: #fff4d6; border-radius: 8px; padding: 10px; }
+
+/* Keep long lists scrollable inside their card */
+.card ul { max-height: 320px; overflow-y: auto; }
+
+@media (max-width: 360px) {
+  .buckets { flex-direction: column; }
+}
