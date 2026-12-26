@@ -5,6 +5,7 @@ import AskPanel from "./AskPanel";
 import PredictPanel from "./PredictPanel";
 import Leaderboard from "./Leaderboard";
 import ChatPanel from "./chatPanel";
+import AdminPanel from "./AdminPanel";
 
 function ballText(ball) {
   if (ball.is_wicket) return "WICKET";
@@ -59,7 +60,7 @@ export default function LivePage({ session, onLogout }) {
           ))}
         </section>
       )}
-
+      {session.user.role === "admin" && <AdminPanel token={session.token} />}
       <AskPanel token={session.token} />
       <PredictPanel token={session.token} latestSeq={latestSeq} />
       <Leaderboard userId={session.user.id} latestSeq={latestSeq} />
