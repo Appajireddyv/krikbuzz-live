@@ -1,5 +1,5 @@
 from django.db import transaction
-
+from django.db.models import Count, F, Max, Q, Sum
 from .cricket import is_legal
 from .models import Match, Prediction
 from .simulator import innings_is_over
@@ -49,27 +49,31 @@ def points_for(bucket, runs):
 
 
 def finished_overs(match):
-    """Runs scored in every completed over, keyed by (cycle, innings, over)."""
+    """Runs scored in every completed over that could have predictions."""
     latest = match.balls.last()
     if latest is None:
         return {}
 
-    overs = {}
-    for b in match.balls.all().iterator():
-        data = overs.setdefault((b.cycle, b.innings, b.over), {"runs": 0, "legal": 0, "seq": 0})
-        data["runs"] += b.runs + b.extras
-        data["legal"] += is_legal(b)
-        data["seq"] = b.seq
+    cycles = Prediction.objects.filter(match=match).values("cycle")
+    rows = (
+        match.balls.filter(cycle__in=cycles)
+        .values("cycle", "innings", "over")
+        .annotate(
+            total=Sum(F("runs") + F("extras")),
+            legal=Count("id", filter=~Q(extra_type__in=["wide", "noball"])),
+            last_seq=Max("seq"),
+        )
+        .order_by()  # the database does the grouping
+    )
 
     current = list(match.balls.filter(cycle=latest.cycle, innings=latest.innings))
     innings_done = innings_is_over(match, latest.innings, current)
 
     return {
-        key: data["runs"]
-        for key, data in overs.items()
-        if data["seq"] < latest.seq or data["legal"] >= 6 or innings_done
+        (r["cycle"], r["innings"], r["over"]): r["total"]
+        for r in rows
+        if r["last_seq"] < latest.seq or r["legal"] >= 6 or innings_done
     }
-
 
 def leaderboard(match):
     results = finished_overs(match)

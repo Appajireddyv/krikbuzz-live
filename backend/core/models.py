@@ -55,6 +55,7 @@ class Ball(models.Model):
 
     class Meta:
         ordering = ["seq"]
+        indexes = [models.Index(fields=["match", "cycle", "innings"])]
         constraints = [
             models.UniqueConstraint(fields=["match", "seq"], name="unique_match_seq")
         ]
