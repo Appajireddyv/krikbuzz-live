@@ -1,6 +1,7 @@
 import asyncio
 import json
 import logging
+import time
 from urllib.parse import parse_qs
 
 from channels.db import database_sync_to_async
@@ -13,20 +14,13 @@ from .models import Ball, ChatMessage, Match
 
 
 @database_sync_to_async
-def match_exists(match_id):
-    return Match.objects.filter(id=match_id).exists()
-
-
-@database_sync_to_async
-def latest_seq(match_id):
-    last = Ball.objects.filter(match_id=match_id).order_by("-seq").first()
-    return last.seq if last else 0
-
-
-@database_sync_to_async
-def latest_chat_id(match_id):
-    last = ChatMessage.objects.filter(match_id=match_id).order_by("-id").first()
-    return last.id if last else 0
+def connect_info(match_id):
+    """(latest ball seq, latest chat id), or None if there is no such match."""
+    if not Match.objects.filter(id=match_id).exists():
+        return None
+    seq = Ball.objects.filter(match_id=match_id).order_by("-seq").values_list("seq", flat=True)
+    chat = ChatMessage.objects.filter(match_id=match_id).order_by("-id").values_list("id", flat=True)
+    return seq.first() or 0, chat.first() or 0
 
 
 @database_sync_to_async
@@ -52,6 +46,15 @@ class Hub:
     def __init__(self):
         self.fans = {}
         self.pollers = {}
+        self.lookups = {}
+
+    async def shared_info(self, match_id):
+        """Fans arriving within a second of each other share one lookup."""
+        created, task = self.lookups.get(match_id, (0, None))
+        if task is None or time.monotonic() - created > 1:
+            task = asyncio.ensure_future(connect_info(match_id))
+            self.lookups[match_id] = (time.monotonic(), task)
+        return await asyncio.shield(task)
 
     def join(self, match_id, seq, chat_id):
         queue = asyncio.Queue()
@@ -96,15 +99,19 @@ class MatchConsumer(AsyncWebsocketConsumer):
         self.match_id = query.get("matchId", [""])[0]
         since = query.get("since", [""])[0]
         self.task = None
-        if not await match_exists(self.match_id):
-            await self.close()
+        await self.accept()  # answer the fan first, then look things up
+
+        reconnecting = since.isdecimal()
+        # A reconnect needs fresh numbers, new fans can share a recent lookup
+        info = await (connect_info(self.match_id) if reconnecting
+                      else hub.shared_info(self.match_id))
+        if info is None:
+            await self.close(code=4004)
             return
-        await self.accept()
-        latest = await latest_seq(self.match_id)
-        # Join the live queue before replaying, so no ball slips between
-        self.queue = hub.join(self.match_id, latest, await latest_chat_id(self.match_id))
-        since = min(int(since), latest) if since.isdecimal() else latest
-        self.task = asyncio.create_task(self.stream(since))
+        latest, chat_id = info
+        self.queue = hub.join(self.match_id, latest, chat_id)
+        since = min(int(since), latest) if reconnecting else None
+        self.task = asyncio.create_task(self.stream(since, latest))
 
     async def disconnect(self, code):
         if self.task:
@@ -120,8 +127,9 @@ class MatchConsumer(AsyncWebsocketConsumer):
             last = ball["seq"]
         return last
 
-    async def stream(self, since):
-        last = await self.send_after(since)  # missed balls first
+    async def stream(self, since, latest):
+        # Only a reconnecting fan has missed balls to replay
+        last = latest if since is None else await self.send_after(since)
         while True:
             item = await self.queue.get()
             if item["type"] != "ball":
