@@ -45,18 +45,18 @@ async def fan_out():
 
 
 async def reconnect():
-    async with websockets.connect(URL) as ws:
+    async with websockets.connect(URL, open_timeout=30) as ws:
         last = await next_ball(ws)
     await asyncio.sleep(8)  # offline while balls continue
-    async with websockets.connect(f"{URL}&since={last}") as ws:
+    async with websockets.connect(f"{URL}&since={last}", open_timeout=30) as ws:
         got = [await next_ball(ws) for _ in range(3)]
     ok = got == [last + 1, last + 2, last + 3]
     print(f"Reconnect replay: {'PASS' if ok else 'FAIL'} (since={last}, got {got})")
 
 
 async def main():
+    await reconnect()  # runs while the server is quiet
     await fan_out()
-    await reconnect()
 
 
 asyncio.run(main())

@@ -84,7 +84,7 @@ class Hub:
                     ai_time = moment
             except Exception:
                 logging.exception("Polling failed")
-            await asyncio.sleep(0.2)
+            await asyncio.sleep(0.4)
 
 
 hub = Hub()
