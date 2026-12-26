@@ -11,6 +11,7 @@ It runs on free hosting, so the first load can be slow.
 - Predict the runs in the next over and climb the leaderboard
 - Chat with other fans (up to 5 messages every 10 seconds, and abuse is blocked)
 - Ask questions like "Who is the top scorer?"
+- If you're an admin, bowl an extra ball with one button
 
 ## How it works
 A simulator bowls the balls and saves them in PostgreSQL. The server watches for new ones and pushes them to everyone over a WebSocket. React shows them as they arrive.
@@ -34,7 +35,7 @@ flowchart LR
 **Predictions.** You get 10 points for the right range and 3 for the range next to it. An over locks as soon as it starts.
 
 ## Run it on your machine
-Start in `backend`:
+You need Python and Node.js. Start in `backend`:
 
     python -m venv venv
     .\venv\Scripts\Activate.ps1
@@ -43,7 +44,7 @@ Start in `backend`:
     python manage.py migrate
     python manage.py runserver
 
-In a second terminal (with the venv active):
+In a second terminal (from `backend`, with the venv active):
 
     python manage.py run_simulator
 
@@ -52,11 +53,18 @@ In a third, from `frontend`:
     npm install
     npm run dev
 
+Then open http://localhost:5173.
+
+Set `AI_COMMENTARY=1` in `.env` to turn on AI commentary.
 To make an admin account, use `python manage.py createsuperuser`.
-To run the tests, use `python manage.py test core`.
+
+## Testing
+Run the unit tests with `python manage.py test core`.
+
+To load test the WebSocket with 50 clients, use `python load_test.py`. Add a `wss://` address to test a live site.
 
 ## What isn't perfect yet
-- The free server is small. One live test with 50 clients delivered every ball, with 116 ms between the first and last client. Later runs timed out, so I can't promise 50 clients yet.
+- The free server is small. The latest live test with 50 clients delivered every ball, with 89 ms between the first and last client, but some earlier runs timed out, so it may struggle under load.
 - I check the database for new balls instead of using Redis pub/sub.
 - If the AI is down or over its limit, chat uses a basic word filter and commentary stays simple.
 - Innings summaries aren't built.
@@ -65,4 +73,4 @@ To run the tests, use `python manage.py test core`.
 The first problem would be every phone asking for the score and leaderboard after each ball. I'd send that data through the WebSocket, cache it, add more servers and connect them with Redis.
 
 ## A note on tools
-I built this with help from AI tools, which the task allowed.
+I used AI tools, which the task allowed, to help plan the project, write much of the code and solve problems. I brought my Django and React knowledge to it, and set it up, ran it, tested it and deployed it step by step.
