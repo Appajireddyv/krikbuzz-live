@@ -11,4 +11,5 @@ urlpatterns = [
     path("api/matches/<slug:match_id>/predictions", views.predictions),
     path("api/matches/<slug:match_id>/leaderboard", views.match_leaderboard),
     path("api/matches/<slug:match_id>/chat", views.chat),
+    path("api/matches/<slug:match_id>/ask", views.ask),
 ]

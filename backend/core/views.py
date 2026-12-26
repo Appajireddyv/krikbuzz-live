@@ -21,6 +21,10 @@ from .chat import allow_message, chat_json
 from .models import ChatMessage
 from .ai import is_abusive
 
+from rest_framework.decorators import throttle_classes
+from rest_framework.throttling import UserRateThrottle
+
+from .ask import answer_question
 
 def health(request):
     return JsonResponse({"status": "ok"})
@@ -135,3 +139,16 @@ def chat(request, match_id):
 
     message = ChatMessage.objects.create(user=request.user, match=match, text=text.strip())
     return Response(chat_json(message), status=201)
+
+class AskThrottle(UserRateThrottle):
+    rate = "10/min"
+
+
+@api_view(["POST"])
+@throttle_classes([AskThrottle])
+def ask(request, match_id):
+    match = get_object_or_404(Match, id=match_id)
+    question = request.data.get("question")
+    if not isinstance(question, str) or not 0 < len(question.strip()) <= 200:
+        return Response({"detail": "Ask a question of 1 to 200 characters."}, status=400)
+    return Response({"answer": answer_question(match, question.strip())})

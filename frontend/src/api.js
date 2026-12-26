@@ -7,7 +7,12 @@ export async function api(path, body, token) {
     headers,
     body: body ? JSON.stringify(body) : undefined,
   });
+
   const data = await res.json().catch(() => ({}));
+    if (res.status === 401 && token) {
+    localStorage.removeItem("session");
+    location.reload();
+  }
 
   if (!res.ok) {
     const message = data.detail || Object.values(data).flat().join(" ");

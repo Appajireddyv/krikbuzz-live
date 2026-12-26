@@ -4,6 +4,7 @@ import useLiveBalls from "./useLiveBalls";
 import PredictPanel from "./PredictPanel";
 import Leaderboard from "./Leaderboard";
 import ChatPanel from "./chatPanel";
+import AskPanel from "./AskPanel";
 
 function ballText(ball) {
   if (ball.is_wicket) return "WICKET";
@@ -61,6 +62,7 @@ export default function LivePage({ session, onLogout }) {
         </section>
       )}
 
+            <AskPanel token={session.token} />
       <PredictPanel token={session.token} latestSeq={latestSeq} />
       <Leaderboard userId={session.user.id} latestSeq={latestSeq} />
       <ChatPanel token={session.token} chats={chats} status={status} />
